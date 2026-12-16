@@ -114,12 +114,13 @@ summary:hover{color:var(--ink)}
 .kv b{color:var(--ink)}
 
 /* claims */
-.claims{display:grid;gap:12px;margin-top:14px}
-.claim{position:relative;border:1px solid var(--line);border-radius:14px;padding:14px 14px 14px 58px;background:#0c0a15;transition:border-color .3s, box-shadow .3s}
-.claim .rank{position:absolute;left:12px;top:12px;width:36px;height:36px;border-radius:10px;border:1px solid var(--line2);display:grid;place-items:center;color:var(--faint);font-weight:700}
+.claims{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin-top:14px;align-items:start}
+.claim{position:relative;border:1px solid var(--line);border-radius:14px;padding:0;overflow:hidden;background:#0c0a15;transition:border-color .3s, box-shadow .3s}
+.claim .rank{position:absolute;z-index:2;left:10px;top:10px;background:#000000b0;width:36px;height:36px;border-radius:10px;border:1px solid var(--line2);display:grid;place-items:center;color:var(--faint);font-weight:700}
 .claim.judging{border-color:var(--cyan);box-shadow:0 0 22px #59f0ff22}
 .claim.top{border-color:var(--amber);box-shadow:0 0 28px #ffb53b2e}
 .claim.top .rank{background:var(--amber);color:#1a1100;border-color:var(--amber)}
+.claim .media{aspect-ratio:4/3;background:#06050b;display:grid;place-items:center}.claim .media.loading::after{content:'loading picture…';color:var(--faint);font-size:12px}.claim .media.none{cursor:default}.claim .media.none::after{content:'no picture preview — open proof ↗ below';color:var(--faint);font-size:12px;padding:0 14px;text-align:center}.claim .media:has(img){cursor:zoom-in}.lightbox{position:fixed;inset:0;z-index:99;background:#000d;display:grid;place-items:center;padding:16px;cursor:zoom-out}.lightbox img{max-width:100%;max-height:88vh;border-radius:10px}.lightbox span{position:fixed;bottom:18px;color:#ccd;font-size:12px}.claim .media img,.claim .media video{width:100%;height:100%;display:block;object-fit:cover}.claim .body{padding:12px 14px 14px}
 .claim h4{margin:0;font:600 16px/1.3 var(--serif);word-break:break-word}
 .meta{color:var(--faint);font-size:12px;margin-top:3px;word-break:break-all}
 .badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -148,7 +149,7 @@ summary:hover{color:var(--ink)}
 .vs>div{border:1px solid var(--line2);border-radius:12px;padding:12px;background:#ffffff05}
 .vs h5{margin:0 0 4px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);font-weight:500}
 .vs p{margin:0;word-break:break-word}
-@media(max-width:560px){.vs{grid-template-columns:1fr}.claim{padding-left:14px;padding-top:54px}.claim .rank{left:14px}header{flex-direction:column;align-items:flex-start}}
+@media(max-width:560px){.vs{grid-template-columns:1fr}.claims{grid-template-columns:1fr}header{flex-direction:column;align-items:flex-start}}
 .quip{font-style:italic;color:var(--amber);margin:6px 0 14px}
 .gavel{font-size:34px;filter:drop-shadow(0 0 12px #ffb53b88)}
 .hide{display:none!important}
@@ -400,6 +401,16 @@ function quipFor(score){
 /* ---- poidh normalisation ---- */
 const isAddr = s => typeof s==="string" && /^0x[0-9a-fA-F]{40}$/.test(s);
 const safeUrl = u => { try{ const x=new URL(u); return /^https?:$/.test(x.protocol)?x.href:null; }catch{ return null; } };
+/* claim proofs are usually ipfs://… (image or NFT-metadata JSON); expand to public gateways, never anything but http(s) */
+const GATEWAYS = ["https://ipfs.io/ipfs/","https://cloudflare-ipfs.com/ipfs/","https://dweb.link/ipfs/","https://gateway.pinata.cloud/ipfs/"];
+function mediaUrls(raw){
+  const s=String(raw==null?"":raw).trim(); if(!s) return [];
+  const m=s.match(/^ipfs:\/\/(?:ipfs\/)?([^\s]+)$/i);
+  if(m) return GATEWAYS.map(g=>g+m[1]);
+  const u=safeUrl(s); if(!u) return [];
+  const g=u.match(/^https?:\/\/[^/]+\/ipfs\/(.+)$/i);
+  return g?[u,...GATEWAYS.map(x=>x+g[1]).filter(x=>x!==u)]:[u];
+}
 function parsePoidhLink(s){ const m=String(s||"").match(/poidh\.xyz\/(mainnet|ethereum|base|arbitrum)\/bounty\/(\d+)/i); return m?{chain:m[1].toLowerCase()==="ethereum"?"mainnet":m[1].toLowerCase(),id:m[2]}:null; }
 function normalizeData(d, chainKey, frontId){
   const b=d&&d.bounty&&typeof d.bounty==="object"?d.bounty:(d||{});
@@ -408,7 +419,7 @@ function normalizeData(d, chainKey, frontId){
     const who=["issuer","claimant","owner","address","user","wallet"].map(k=>c[k]).find(isAddr)||"";
     const acc = c.accepted===true||c.isAccepted===true||c.isWinner===true||c.winner===true;
     return { key:String(c.claimId??c.id??i), claimId:c.claimId??c.id??null, title:String(c.title??c.name??"").trim(), description:String(c.description??"").trim(),
-      who, name:String(c.name&&c.title?c.name:(c.ens||c.resolvedName||c.twitterHandle||c.farcasterHandle||"")).trim(), uri:safeUrl(c.uri)||null,
+      who, name:String(c.name&&c.title?c.name:(c.ens||c.resolvedName||c.twitterHandle||c.farcasterHandle||"")).trim(), uri:mediaUrls(c.uri)[0]||null, media:[c.image,c.imageUrl,c.image_url,c.media,c.thumbnail,c.uri].filter(x=>typeof x==="string"&&x),
       accepted: acc?true:null };
   });
   const winId=b.acceptedClaimId??b.winningClaimId??null;
@@ -422,13 +433,38 @@ const ZERO_ADDR="0x0000000000000000000000000000000000000000";
 const short = a => a? a.slice(0,6)+"…"+a.slice(-4) : "";
 
 /* ---- exports for tests ---- */
-if (typeof module!=="undefined") module.exports={keccak256,keccakHex,selector,encodeCall,decodeTuple,sanitizePlea,seedFor,oracleCalldata,decodeOracleReturn,scoreReply,normalizeData,parsePoidhLink,toHex,fromHex,enc,CHAINS,ORACLE,castCommand};
+if (typeof module!=="undefined") module.exports={keccak256,keccakHex,selector,encodeCall,decodeTuple,sanitizePlea,seedFor,oracleCalldata,decodeOracleReturn,scoreReply,normalizeData,mediaUrls,parsePoidhLink,toHex,fromHex,enc,CHAINS,ORACLE,castCommand};
 </script>
 
 <!-- ============================ APP ============================ -->
 <script id="app">
 "use strict";
 const $ = (s,r=document)=>r.querySelector(s);
+
+/* ---- claim pictures: show what each claim actually submitted ---- */
+const isVideoUrl = u => /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(u);
+const tryImage = (u,ms=10000) => new Promise(res=>{ const i=new Image(); i.referrerPolicy="no-referrer"; i.alt="claim proof"; const t=setTimeout(()=>{ i.src=""; res(null); },ms); i.onload=()=>{ clearTimeout(t); res(i); }; i.onerror=()=>{ clearTimeout(t); res(null); }; i.src=u; });
+const tryVideo = (u,ms=7000) => new Promise(res=>{ const v=document.createElement("video"); v.muted=true; v.playsInline=true; v.controls=true; v.preload="metadata"; v.setAttribute("referrerpolicy","no-referrer"); const t=setTimeout(()=>res(null),ms); v.onloadeddata=()=>{ clearTimeout(t); res(v); }; v.onerror=()=>{ clearTimeout(t); res(null); }; v.src=u; });
+async function tryJson(u,ms=7000){ try{ const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),ms); const r=await fetch(u,{signal:ctl.signal,referrerPolicy:"no-referrer"}); clearTimeout(t); const j=await r.json(); const m=j&&(j.image||j.image_url||j.imageUrl||j.animation_url||j.video); return typeof m==="string"?m:null; }catch{ return null; } }
+async function loadMedia(raw, depth=0){
+  for(const u of mediaUrls(raw)){
+    if(isVideoUrl(u)){ const v=await tryVideo(u); if(v) return v; continue; }
+    const img=await tryImage(u); if(img) return img;
+    if(depth<2){ const m=await tryJson(u); if(m){ const e=await loadMedia(m,depth+1); if(e) return e; } }
+    const v=await tryVideo(u,5000); if(v) return v;
+  }
+  return null;
+}
+async function attachMedia(box, candidates){
+  box.classList.add("loading");
+  for(const raw of candidates){ const e=await loadMedia(raw); if(e){ box.classList.remove("loading"); box.replaceChildren(e); return true; } }
+  box.classList.remove("loading"); box.classList.add("none"); return false;
+}
+function openLightbox(node){
+  if(!node||node.tagName!=="IMG") return;
+  const o=el("div",{class:"lightbox"},el("img",{src:node.src,alt:"claim proof"}),el("span",{text:"tap anywhere to close"}));
+  o.addEventListener("click",()=>o.remove()); document.body.append(o);
+}
 const el = (tag,attrs={},...kids)=>{ const e=document.createElement(tag);
   for(const [k,v] of Object.entries(attrs)){ if(k==="class") e.className=v; else if(k==="text") e.textContent=v; else if(k.startsWith("on")) e.addEventListener(k.slice(2),v); else if(v!=null) e.setAttribute(k,v); }
   for(const kid of kids.flat()){ if(kid==null||kid===false) continue; e.append(kid.nodeType?kid:document.createTextNode(String(kid))); } return e; };
@@ -578,11 +614,12 @@ async function showBounty(b){
   $("#startBtn").disabled=false;
   const list=$("#claims"); list.replaceChildren();
   b.claims.forEach((c,i)=>{
-    const rank=el("div",{class:"rank",text:"·"}), says=el("div",{class:"says wait",text:"awaiting trial"}), plea=el("div",{class:"plea"}), badges=el("div",{class:"badges"}), fill=el("i"), sc=el("div",{class:"score"},el("span",{text:"mood"}),el("span",{text:"—"})), proof=el("div",{class:"proof"});
-    const card=el("div",{class:"claim"},rank,
+    const rank=el("div",{class:"rank",text:"·"}), says=el("div",{class:"says wait",text:"awaiting trial"}), plea=el("div",{class:"plea"}), badges=el("div",{class:"badges"}), fill=el("i"), sc=el("div",{class:"score"},el("span",{text:"mood"}),el("span",{text:"—"})), proof=el("div",{class:"proof"}), media=el("div",{class:"media"});
+    const card=el("div",{class:"claim"},rank,media,el("div",{class:"body"},
       el("h4",{text:c.title||c.description.slice(0,80)||`claim ${c.claimId??i+1}`}),
       el("div",{class:"meta"},(c.name?c.name+" · ":"")+(c.who?short(c.who):"anonymous")+(c.claimId!=null?"  · claim #"+c.claimId:"")+" ",c.uri&&el("a",{href:c.uri,target:"_blank",rel:"noopener",text:"proof ↗"})),
-      badges,plea,says,el("div",{class:"meter"},fill),sc,proof);
+      badges,plea,says,el("div",{class:"meter"},fill),sc,proof));
+    if(c.media&&c.media.length){ attachMedia(media,c.media); media.addEventListener("click",()=>openLightbox(media.querySelector("img"))); } else media.classList.add("none");
     list.append(card); S.cards.set(c.key,{card,rank,says,plea,badges,fill,sc,proof});
     refreshBadges(c);
   });

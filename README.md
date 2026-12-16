@@ -13,6 +13,8 @@ have picked — next to who the issuer actually picked (verified against the poi
   so anyone can re-run the exact call (`cast` command shown under every claim).
 - Nothing to maintain: if Ethereum and poidh exist, it works.
 
+- **Claim pictures:** every claim card shows its proof image (plain https, `ipfs://` via public gateways, or NFT-metadata JSON → image, plus video). Tap a picture to enlarge. Pictures need the "poidh.xyz data" mode, since the claim link is not in `claims()`.
+
 ## How ChatEVM is used (real mainnet calls)
 
 | piece | address |
