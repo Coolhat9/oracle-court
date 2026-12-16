@@ -217,23 +217,19 @@ code{background:#ffffff0d;padding:1px 6px;border-radius:5px;font-size:12px}
     <div id="modeData">
       <label for="url">Bounty link or</label>
       <div class="row">
-        <div class="f wide"><input id="url" placeholder="https://poidh.xyz/base/bounty/1271" autocomplete="off" inputmode="url"></div>
+        <div class="f wide"><input id="url" placeholder="paste a poidh bounty link (poidh.xyz/base/bounty/…)" autocomplete="off" inputmode="url"></div>
       </div>
     </div>
     <div class="row" id="idRow" style="margin-top:10px">
       <div class="f"><label for="chain">Chain</label>
         <select id="chain"><option value="mainnet">Ethereum</option><option value="base">Base</option><option value="arbitrum">Arbitrum</option></select></div>
-      <div class="f"><label for="bid" id="bidLabel">Bounty id (poidh.xyz number)</label><input id="bid" inputmode="numeric" placeholder="1271" autocomplete="off"></div>
+      <div class="f"><label for="bid" id="bidLabel">Bounty id (poidh.xyz number)</label><input id="bid" inputmode="numeric" placeholder="e.g. your bounty number" autocomplete="off"></div>
       <div class="f" style="flex:0 0 auto;align-self:flex-end"><button class="btn" id="loadBtn">Summon claims</button></div>
     </div>
     <div id="modePaste" class="hide">
       <label for="pasteBox">Contents of <code>…/bounty/&lt;id&gt;/data</code></label>
       <textarea id="pasteBox" placeholder='{"id":…,"title":"…","claims":[…]}'></textarea>
       <div class="row" style="margin-top:10px"><button class="btn" id="pasteBtn">Use this JSON</button></div>
-    </div>
-    <div class="ex"><span>try:</span>
-      <button class="btn ghost small" data-ex="mainnet:20">Ethereum #20</button>
-      <button class="btn ghost small" data-ex="base:1271">Base #1271</button>
     </div>
     <div class="hint" id="modeHint">Reads poidh's public <code>/data</code> JSON, then double-checks winners against the poidh contract on-chain.</div>
     <div class="err" id="loadErr"></div>
