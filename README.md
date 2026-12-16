@@ -42,7 +42,7 @@ It's a very dumb judge on purpose; the fun is in the disagreement with the issue
 
 It's one file. Open `index.html`, or host the folder anywhere (GitHub Pages, Vercel, IPFS).
 
-1. Set `og:image` / `twitter:image` in `index.html` — replace `SITE_URL` with your deployed host.
+1. (Done for the reference deployment) set `og:image` / `twitter:image` to your deployed host.
 2. Set `REPO_URL` (top of the `lib` script) to your GitHub repo.
 3. Public RPCs sometimes cap `eth_call` gas below the ~14M the model needs. If "Ask the Oracle" fails, paste your own
    Ethereum RPC URL under **Settings**.
