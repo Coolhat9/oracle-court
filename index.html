@@ -152,6 +152,7 @@ summary:hover{color:var(--ink)}
 .quip{font-style:italic;color:var(--amber);margin:6px 0 14px}
 .gavel{font-size:34px;filter:drop-shadow(0 0 12px #ffb53b88)}
 .hide{display:none!important}
+.cardimg{width:100%;max-width:640px;border-radius:12px;border:1px solid var(--line2);margin-top:8px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 
 footer{margin-top:60px;border-top:1px solid var(--line);padding-top:22px;color:var(--faint);font-size:12.5px}
 footer h6{margin:0 0 6px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);font-weight:600}
@@ -669,7 +670,8 @@ function renderVerdict(){
       el("div",{},el("h5",{text:"poidh's winner"}),el("p",{text:real?label(real):"not decided / unknown"}))),
     el("div",{class:"row",style:"justify-content:center"},
       el("button",{class:"btn",onclick:downloadCard,text:"⬇ Verdict card (PNG)"}),
-      el("a",{class:"btn cy",style:"border-bottom:1px solid var(--cyan);display:inline-grid;place-items:center",href:shareUrl(top,real,agree),target:"_blank",rel:"noopener",text:"Share on X"}))));
+      el("a",{class:"btn cy",style:"border-bottom:1px solid var(--cyan);display:inline-grid;place-items:center",href:shareUrl(top,real,agree),target:"_blank",rel:"noopener",text:"Share on X"})),
+    el("div",{id:"cardPreview",style:"margin-top:14px"})));
   box.scrollIntoView({behavior:reduceMotion?"auto":"smooth",block:"nearest"});
 }
 function shareUrl(top,real,agree){
@@ -689,7 +691,16 @@ function downloadCard(){
   x.fillStyle="#59f0ff"; x.font="26px ui-monospace,Menlo,monospace"; const rp=S.results.get(top.key).runs[0].reply||""; y=wrapText(x,"“"+rp.slice(0,140)+"”",64,Math.max(y+14,470),1070,34,2);
   x.fillStyle="#7dffb0"; x.font="600 22px ui-monospace,Menlo,monospace"; x.fillText(`mood ${top.score.toFixed(1)}/100   ·   poidh winner: ${real?(real.title||"claim "+real.claimId).slice(0,48):"unknown"}`,64,590);
   x.fillStyle="#6b6491"; x.font="16px ui-monospace,Menlo,monospace"; x.fillText("a 200,000-parameter model inside the EVM  ·  ChatEVM by ryley-o.eth  ×  poidh",64,626);
-  cv.toBlob(bl=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(bl); a.download=`oracle-court-${b.chain}-${b.frontId}.png`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); });
+  cv.toBlob(async bl=>{
+    const name=`oracle-court-${b.chain}-${b.frontId}.png`, url=URL.createObjectURL(bl);
+    // 1) show the card on the page: long-press -> "Save to Photos" works everywhere, including iPhone browsers
+    const box=$("#cardPreview"); box.replaceChildren(el("div",{class:"hint",text:"Your verdict card — press and hold the image, then choose “Save to Photos” / “Save image”."}),el("img",{class:"cardimg",src:url,alt:"Oracle Court verdict card"}));
+    box.scrollIntoView({behavior:reduceMotion?"auto":"smooth",block:"nearest"});
+    // 2) native share sheet (has "Save Image") where the browser supports sharing files
+    try{ const f=new File([bl],name,{type:"image/png"}); if(navigator.canShare&&navigator.canShare({files:[f]})) await navigator.share({files:[f],title:"Oracle Court verdict"}); }catch{}
+    // 3) classic download for desktop browsers
+    const a=document.createElement("a"); a.href=url; a.download=name; a.click();
+  });
 }
 
 /* ---------- boot ---------- */
