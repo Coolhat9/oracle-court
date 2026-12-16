@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ORACLE COURT — a 200,000-parameter judge on Ethereum L1 hears poidh bounties</title>
+<meta name="description" content="Bring any poidh bounty to trial. ChatEVM, a chat model that runs inside the EVM, reads each claim and passes verdict. No AI API, no oracle, no server.">
+<meta name="theme-color" content="#06050b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2306050b'/%3E%3Cpath d='M16 3l9 13-9 13-9-13z' fill='none' stroke='%23ffb53b' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%2359f0ff'/%3E%3C/svg%3E">
+
+<!-- Social card. Replace SITE_URL with the deployed address (see README) so crawlers get an absolute image URL. -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="ORACLE COURT — ChatEVM judges poidh bounties on Ethereum L1">
+<meta property="og:description" content="A 200,000-parameter model that lives inside the EVM hears every claim of a poidh bounty. Built for the ChatEVM x poidh bounty.">
+<meta property="og:image" content="https://coolhat9.github.io/oracle-court/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ORACLE COURT — ChatEVM judges poidh bounties on Ethereum L1">
+<meta name="twitter:description" content="A 200,000-parameter model that lives inside the EVM hears every claim of a poidh bounty. Built for the ChatEVM x poidh bounty.">
+<meta name="twitter:image" content="https://coolhat9.github.io/oracle-court/og.png">
+
+<style>
+:root{
+  --bg:#06050b; --panel:#0e0c18; --panel2:#14112366; --line:#2b2545; --line2:#3a3260;
+  --ink:#ece8ff; --dim:#9a92c4; --faint:#6b6491;
+  --amber:#ffb53b; --cyan:#59f0ff; --mag:#ff58d6; --green:#7dffb0; --red:#ff6b7a;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;color:var(--ink);font:15px/1.55 var(--mono);
+  background:
+    radial-gradient(900px 500px at 85% -10%,#2b1a5a55,transparent 60%),
+    radial-gradient(700px 500px at -10% 20%,#0b3a4a44,transparent 60%),
+    linear-gradient(var(--bg),#090712 60%,var(--bg));
+  min-height:100vh;
+}
+body::before{ /* faint court floor grid */
+  content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);
+  background-size:44px 44px;mask-image:linear-gradient(#000,transparent 70%);
+}
+body::after{ /* CRT scanlines */
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.22;
+  background:repeating-linear-gradient(#000 0 1px,transparent 1px 3px);
+}
+a{color:var(--cyan);text-decoration:none;border-bottom:1px dotted #59f0ff66}
+a:hover{border-bottom-style:solid}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px 80px;position:relative}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+
+/* header */
+header{padding:34px 0 10px;display:flex;gap:18px;align-items:center}
+.logo{flex:none;width:84px;height:84px;filter:drop-shadow(0 0 18px #59f0ff55)}
+h1{margin:0;font:700 clamp(30px,7vw,54px)/1 var(--serif);letter-spacing:.06em;text-transform:uppercase;
+  background:linear-gradient(180deg,#fff,#ffcf7a 60%,#ffb53b);-webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 0 30px #ffb53b33}
+.tag{margin:8px 0 0;color:var(--dim);max-width:60ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
+.chip{border:1px solid var(--line2);background:#ffffff06;border-radius:999px;padding:3px 11px;font-size:12px;color:var(--dim)}
+.chip b{color:var(--ink);font-weight:600}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--faint);margin-right:6px;vertical-align:middle}
+.dot.ok{background:var(--green);box-shadow:0 0 8px var(--green)} .dot.bad{background:var(--red)}
+
+/* sections */
+section{margin-top:30px}
+.sh{display:flex;align-items:baseline;gap:12px;margin:0 0 12px}
+.sh .n{color:var(--amber);font-size:12px;letter-spacing:.2em}
+.sh h2{margin:0;font:600 22px var(--serif);letter-spacing:.03em}
+.card{background:linear-gradient(180deg,#14112388,#0e0c18cc);border:1px solid var(--line);border-radius:14px;padding:16px;backdrop-filter:blur(2px)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);display:block;margin-bottom:5px}
+input,select,textarea{background:#08060f;border:1px solid var(--line2);border-radius:9px;padding:10px 12px;width:100%;min-height:42px}
+textarea{resize:vertical;min-height:84px}
+input::placeholder,textarea::placeholder{color:#5b5480}
+.f{flex:1 1 150px;min-width:0}.f.wide{flex:3 1 300px}
+.btn{cursor:pointer;border:1px solid var(--amber);background:linear-gradient(#ffb53b22,#ffb53b0d);color:var(--amber);
+  border-radius:9px;padding:10px 16px;min-height:42px;font-weight:600;letter-spacing:.04em;transition:.15s}
+.btn:hover{background:#ffb53b2e;box-shadow:0 0 18px #ffb53b33}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.btn.cy{border-color:var(--cyan);color:var(--cyan);background:linear-gradient(#59f0ff1f,#59f0ff0a)}
+.btn.cy:hover{background:#59f0ff2a;box-shadow:0 0 18px #59f0ff33}
+.btn.ghost{border-color:var(--line2);color:var(--dim);background:transparent}
+.btn.small{min-height:32px;padding:5px 11px;font-size:12px}
+.ex{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center;color:var(--faint);font-size:12px}
+.hint{color:var(--faint);font-size:12px;margin-top:8px}
+.err{color:var(--red);margin-top:10px;font-size:13px;white-space:pre-wrap;word-break:break-word}
+.msg{color:var(--dim);margin-top:10px;font-size:13px}
+details{margin-top:12px}
+summary{cursor:pointer;color:var(--dim);font-size:13px}
+summary:hover{color:var(--ink)}
+.tabs{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+.tab{cursor:pointer;border:1px solid var(--line2);background:transparent;color:var(--dim);border-radius:999px;padding:6px 14px;font-size:12px}
+.tab[aria-selected=true]{color:var(--bg);background:var(--cyan);border-color:var(--cyan);font-weight:700}
+
+/* oracle terminal */
+.term{background:#030208;border:1px solid #1d3b44;border-radius:12px;padding:14px;margin-top:14px;min-height:92px;
+  box-shadow:inset 0 0 40px #59f0ff0d, 0 0 0 1px #59f0ff11}
+.term .l{color:var(--faint);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.term .v{color:var(--cyan);text-shadow:0 0 12px #59f0ff66;word-break:break-word;white-space:pre-wrap;min-height:1.4em;margin:2px 0 10px}
+.term .v.you{color:var(--ink);text-shadow:none}
+.cursor::after{content:"▍";animation:blink 1s steps(2) infinite;color:var(--cyan)}
+@keyframes blink{50%{opacity:0}}
+
+/* bounty brief */
+.brief h3{margin:0 0 6px;font:600 21px/1.25 var(--serif)}
+.brief p{margin:6px 0;color:var(--dim);max-height:7.5em;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.kv{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.kv span{border:1px solid var(--line2);border-radius:8px;padding:3px 10px;font-size:12px;color:var(--dim)}
+.kv b{color:var(--ink)}
+
+/* claims */
+.claims{display:grid;gap:12px;margin-top:14px}
+.claim{position:relative;border:1px solid var(--line);border-radius:14px;padding:14px 14px 14px 58px;background:#0c0a15;transition:border-color .3s, box-shadow .3s}
+.claim .rank{position:absolute;left:12px;top:12px;width:36px;height:36px;border-radius:10px;border:1px solid var(--line2);display:grid;place-items:center;color:var(--faint);font-weight:700}
+.claim.judging{border-color:var(--cyan);box-shadow:0 0 22px #59f0ff22}
+.claim.top{border-color:var(--amber);box-shadow:0 0 28px #ffb53b2e}
+.claim.top .rank{background:var(--amber);color:#1a1100;border-color:var(--amber)}
+.claim .media{margin-top:10px}.claim .media img,.claim .media video{display:block;max-width:100%;max-height:280px;border-radius:10px;border:1px solid var(--line2);background:#000;object-fit:contain}
+.claim h4{margin:0;font:600 16px/1.3 var(--serif);word-break:break-word}
+.meta{color:var(--faint);font-size:12px;margin-top:3px;word-break:break-all}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.badge{font-size:11px;border-radius:999px;padding:2px 9px;border:1px solid var(--line2);color:var(--dim)}
+.badge.win{border-color:var(--green);color:var(--green);background:#7dffb014}
+.badge.ora{border-color:var(--amber);color:var(--amber);background:#ffb53b12}
+.badge.ver{border-color:var(--cyan);color:var(--cyan)}
+.plea,.says{margin-top:10px;font-size:13px;word-break:break-word}
+.plea{color:var(--faint)} .plea q{color:var(--dim);quotes:"“" "”"}
+.says{color:var(--cyan);text-shadow:0 0 10px #59f0ff44;min-height:1.4em;white-space:pre-wrap}
+.says.wait{color:var(--faint);text-shadow:none}
+.meter{height:6px;background:#1a1530;border-radius:99px;overflow:hidden;margin-top:10px}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--mag),var(--amber),var(--green));transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.score{display:flex;justify-content:space-between;color:var(--faint);font-size:12px;margin-top:5px}
+.proof{margin-top:8px}
+.proof pre{margin:6px 0 0;padding:10px;background:#040309;border:1px solid var(--line);border-radius:8px;overflow:auto;font-size:11px;color:var(--dim);white-space:pre-wrap;word-break:break-all}
+.progress{height:4px;background:#1a1530;border-radius:99px;overflow:hidden;margin-top:12px}
+.progress i{display:block;height:100%;width:0;background:var(--cyan);transition:width .3s}
+
+/* verdict */
+.verdict{border:1px solid var(--amber);border-radius:16px;padding:20px;background:
+  radial-gradient(500px 200px at 50% -20%,#ffb53b26,transparent 70%),#0d0a14;text-align:center;margin-top:16px}
+.verdict .big{font:700 clamp(22px,5vw,34px)/1.2 var(--serif);margin:6px 0 4px}
+.verdict .sub{color:var(--dim)}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0;text-align:left}
+.vs>div{border:1px solid var(--line2);border-radius:12px;padding:12px;background:#ffffff05}
+.vs h5{margin:0 0 4px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);font-weight:500}
+.vs p{margin:0;word-break:break-word}
+@media(max-width:560px){.vs{grid-template-columns:1fr}.claim{padding-left:14px;padding-top:54px}.claim .rank{left:14px}header{flex-direction:column;align-items:flex-start}}
+.quip{font-style:italic;color:var(--amber);margin:6px 0 14px}
+.gavel{font-size:34px;filter:drop-shadow(0 0 12px #ffb53b88)}
+.hide{display:none!important}
+.cardimg{width:100%;max-width:640px;border-radius:12px;border:1px solid var(--line2);margin-top:8px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+
+footer{margin-top:60px;border-top:1px solid var(--line);padding-top:22px;color:var(--faint);font-size:12.5px}
+footer h6{margin:0 0 6px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
+code{background:#ffffff0d;padding:1px 6px;border-radius:5px;font-size:12px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <svg class="logo" viewBox="0 0 120 120" aria-hidden="true">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd98a"/><stop offset="1" stop-color="#ffb53b"/></linearGradient></defs>
+    <path d="M60 6 100 60 60 114 20 60Z" fill="none" stroke="url(#g)" stroke-width="3"/>
+    <path d="M60 22 88 60 60 98 32 60Z" fill="#59f0ff0d" stroke="#59f0ff55" stroke-width="1.5"/>
+    <path d="M30 60Q60 34 90 60Q60 86 30 60Z" fill="#06050b" stroke="#59f0ff" stroke-width="2"/>
+    <circle cx="60" cy="60" r="11" fill="#59f0ff"/><circle cx="60" cy="60" r="4.5" fill="#06050b"/><circle cx="64" cy="56" r="2" fill="#fff"/>
+  </svg>
+  <div>
+    <h1>Oracle Court</h1>
+    <p class="tag">Bring any <a href="https://poidh.xyz" target="_blank" rel="noopener">poidh</a> bounty to trial. A 200,000-parameter model that lives <em>inside the EVM</em> — <a href="https://chatevm.abxfs.app" target="_blank" rel="noopener">ChatEVM</a> — hears every claim and passes verdict. No AI API. No oracle network. No server.</p>
+  </div>
+</header>
+
+<div class="chips" id="chips">
+  <span class="chip"><span class="dot" id="rpcDot"></span>model <b>ChatEVM</b> · Ethereum L1</span>
+  <span class="chip">oracle <b id="oracleShort"></b></span>
+  <span class="chip" id="rpcChip">rpc: not checked</span>
+</div>
+
+<!-- 1 ASK -->
+<section id="ask">
+  <div class="sh"><span class="n">01</span><h2>Ask the Oracle</h2></div>
+  <div class="card">
+    <label for="q">Say something (≤ 160 bytes, ~12 words — it's a very small judge)</label>
+    <div class="row">
+      <div class="f wide"><input id="q" maxlength="160" placeholder="hello who are you" autocomplete="off"></div>
+      <button class="btn cy" id="askBtn">Call the model</button>
+    </div>
+    <div class="term" aria-live="polite">
+      <div class="l">you said (as the oracle read it)</div><div class="v you" id="tRead">—</div>
+      <div class="l">the EVM answers</div><div class="v" id="tReply">—</div>
+      <div class="l">seed</div><div class="v you" id="tSeed" style="color:var(--faint);font-size:12px;word-break:break-all">—</div>
+    </div>
+    <div class="hint">This is a single read-only <code>eth_call</code> straight into the ChatEVM oracle contract — roughly 10–14M gas of hand-assembled EVM bytecode doing the whole forward pass. It can take several seconds.</div>
+    <div class="err" id="askErr"></div>
+  </div>
+</section>
+
+<!-- 2 TRIAL -->
+<section id="trial">
+  <div class="sh"><span class="n">02</span><h2>Bring a bounty to trial</h2></div>
+  <div class="card">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-mode="data" aria-selected="true">poidh.xyz data</button>
+      <button class="tab" role="tab" data-mode="chain" aria-selected="false">Straight from the chain</button>
+      <button class="tab" role="tab" data-mode="paste" aria-selected="false">Paste JSON</button>
+    </div>
+
+    <div id="modeData">
+      <label for="url">Bounty link or</label>
+      <div class="row">
+        <div class="f wide"><input id="url" placeholder="https://poidh.xyz/base/bounty/1271" autocomplete="off" inputmode="url"></div>
+      </div>
+    </div>
+    <div class="row" id="idRow" style="margin-top:10px">
+      <div class="f"><label for="chain">Chain</label>
+        <select id="chain"><option value="mainnet">Ethereum</option><option value="base">Base</option><option value="arbitrum">Arbitrum</option></select></div>
+      <div class="f"><label for="bid" id="bidLabel">Bounty id (poidh.xyz number)</label><input id="bid" inputmode="numeric" placeholder="1271" autocomplete="off"></div>
+      <div class="f" style="flex:0 0 auto;align-self:flex-end"><button class="btn" id="loadBtn">Summon claims</button></div>
+    </div>
+    <div id="modePaste" class="hide">
+      <label for="pasteBox">Contents of <code>…/bounty/&lt;id&gt;/data</code></label>
+      <textarea id="pasteBox" placeholder='{"id":…,"title":"…","claims":[…]}'></textarea>
+      <div class="row" style="margin-top:10px"><button class="btn" id="pasteBtn">Use this JSON</button></div>
+    </div>
+    <div class="ex"><span>try:</span>
+      <button class="btn ghost small" data-ex="mainnet:20">Ethereum #20</button>
+      <button class="btn ghost small" data-ex="base:1271">Base #1271</button>
+    </div>
+    <div class="hint" id="modeHint">Reads poidh's public <code>/data</code> JSON, then double-checks winners against the poidh contract on-chain.</div>
+    <div class="err" id="loadErr"></div>
+    <div class="msg" id="loadMsg"></div>
+
+    <details id="settings">
+      <summary>Settings (RPC, gas, rounds)</summary>
+      <div class="row" style="margin-top:10px">
+        <div class="f wide"><label for="rpcIn">Your own Ethereum RPC (optional — better if it allows ~14M gas eth_call)</label><input id="rpcIn" placeholder="https://eth-mainnet.g.alchemy.com/v2/…" autocomplete="off"></div>
+        <div class="f"><label for="gasIn">eth_call gas</label><input id="gasIn" inputmode="numeric" value="30000000"></div>
+        <div class="f"><label for="roundsIn">Rounds / claim</label><select id="roundsIn"><option>1</option><option>2</option><option>3</option></select></div>
+      </div>
+      <div class="hint">More rounds = the model is asked again with a different seed and scores are averaged. Everything is deterministic: same message + same seed = same answer, forever.</div>
+    </details>
+  </div>
+
+  <div id="briefBox" class="card brief hide" style="margin-top:14px"></div>
+
+  <div id="benchHead" class="hide" style="margin-top:22px">
+    <div class="sh"><span class="n">03</span><h2>The bench</h2></div>
+    <div class="row">
+      <button class="btn" id="startBtn">⚖ Begin the trial</button>
+      <button class="btn ghost" id="stopBtn" disabled>Stop</button>
+      <button class="btn ghost" id="verifyBtn">Check winner on-chain</button>
+    </div>
+    <div class="progress"><i id="bar"></i></div>
+    <div class="msg" id="runMsg"></div>
+    <div class="err" id="runErr"></div>
+  </div>
+  <div class="claims" id="claims"></div>
+
+  <div id="verdictBox" class="hide"></div>
+</section>
+
+<footer>
+  <div class="cols">
+    <div>
+      <h6>How it works</h6>
+      <p>ChatEVM's oracle contract takes <code>seed ‖ message</code> and returns what it read and what it replied — one <code>STATICCALL</code>, no oracle network. We pick the seed ourselves (<code>keccak256</code> of chain, bounty, claim, round), so <b>anyone can re-run any verdict</b> from the message + seed. The model only sees ~12 tokens, so each claim is judged on its <i>title</i>. A small lexicon turns the reply's mood into a score; ties break on the reply's hash. It is a very dumb judge. That's the point.</p>
+    </div>
+    <div>
+      <h6>Contracts</h6>
+      <p>
+        ChatEVM oracle <code id="fOracle"></code><br>
+        NonceAdapter <code id="fAdapter"></code><br>
+        poidh V3 (Ethereum) <code id="fPoidh"></code><br>
+        We deploy nothing: this is a static page that only reads.
+      </p>
+    </div>
+    <div>
+      <h6>Credits</h6>
+      <p>
+        <a href="https://chatevm.abxfs.app" target="_blank" rel="noopener">ChatEVM</a> by <a href="https://x.com/RyleyOh" target="_blank" rel="noopener">ryley-o.eth</a> — CC0.<br>
+        <a href="https://poidh.xyz" target="_blank" rel="noopener">poidh</a> — pics or it didn't happen. <a href="https://docs.poidh.xyz" target="_blank" rel="noopener">docs</a><br>
+        Built for the <i>ChatEVM × poidh</i> bounty.<br>
+        <span id="repoLine"></span>
+      </p>
+    </div>
+  </div>
+</footer>
+</div>
+
+<!-- ============================ LIB (pure, tested in node) ============================ -->
+<script id="lib">
+"use strict";
+const ORACLE  = "0xC5Cb14579c360E560d68De0fd4A50F265813be07";
+const ADAPTER = "0xd4BBC3E9626fD3fec60240E0A10B7B65D3fc5fC1";
+const MINTER  = "0x618659C11E334C5C178C3f6d2053DAAdbc7e1F34";
+const REPO_URL = "https://github.com/coolhat9/oracle-court"; // set to your GitHub repo URL, e.g. "https://github.com/you/oracle-court"
+const CHAINS = {
+  mainnet:  { label:"Ethereum", slug:"mainnet",  poidh:"0xE731dFadBFf20542E10D09D26Fc71445C70d4232",
+              rpcs:["https://ethereum-rpc.publicnode.com","https://eth.llamarpc.com","https://rpc.ankr.com/eth","https://1rpc.io/eth"] },
+  base:     { label:"Base",     slug:"base",     poidh:"0x5555Fa783936C260f77385b4E153B9725feF1719",
+              rpcs:["https://mainnet.base.org","https://base-rpc.publicnode.com"] },
+  arbitrum: { label:"Arbitrum", slug:"arbitrum", poidh:"0x5555Fa783936C260f77385b4E153B9725feF1719",
+              rpcs:["https://arb1.arbitrum.io/rpc","https://arbitrum-one-rpc.publicnode.com"] }
+};
+const ETH_RPCS = CHAINS.mainnet.rpcs;
+
+/* ---- bytes / hex ---- */
+const enc = new TextEncoder(), dec = new TextDecoder("utf-8", {fatal:false});
+const toHex = u8 => Array.from(u8, b => b.toString(16).padStart(2,"0")).join("");
+const fromHex = h => { h = h.replace(/^0x/,""); if (h.length%2) h="0"+h; const o=new Uint8Array(h.length/2); for(let i=0;i<o.length;i++) o[i]=parseInt(h.substr(i*2,2),16); return o; };
+const concat = (...a) => { const o=new Uint8Array(a.reduce((n,x)=>n+x.length,0)); let p=0; for(const x of a){o.set(x,p);p+=x.length;} return o; };
+
+/* ---- keccak-256 ---- */
+const KRC=[0x0000000000000001n,0x0000000000008082n,0x800000000000808an,0x8000000080008000n,0x000000000000808bn,0x0000000080000001n,0x8000000080008081n,0x8000000000008009n,0x000000000000008an,0x0000000000000088n,0x0000000080008009n,0x000000008000000an,0x000000008000808bn,0x800000000000008bn,0x8000000000008089n,0x8000000000008003n,0x8000000000008002n,0x8000000000000080n,0x000000000000800an,0x800000008000000an,0x8000000080008081n,0x8000000000008080n,0x0000000080000001n,0x8000000080008008n];
+const KROT=[[0,36,3,41,18],[1,44,10,45,2],[62,6,43,15,61],[28,55,25,21,56],[27,20,39,8,14]];
+function keccak256(input){
+  const M=(1n<<64n)-1n, rate=136, msg=input;
+  const rotl=(x,n)=>n===0?x:(((x<<BigInt(n))|(x>>BigInt(64-n)))&M);
+  const p=new Uint8Array(msg.length+(rate-(msg.length%rate))); p.set(msg); p[msg.length]^=0x01; p[p.length-1]^=0x80;
+  const A=new Array(25).fill(0n);
+  for(let off=0;off<p.length;off+=rate){
+    for(let i=0;i<rate/8;i++){ let v=0n; for(let b=7;b>=0;b--) v=(v<<8n)|BigInt(p[off+i*8+b]); A[i]^=v; }
+    for(let r=0;r<24;r++){
+      const C=[0,1,2,3,4].map(x=>A[x]^A[x+5]^A[x+10]^A[x+15]^A[x+20]);
+      for(let x=0;x<5;x++){ const D=C[(x+4)%5]^rotl(C[(x+1)%5],1); for(let y=0;y<5;y++) A[x+5*y]^=D; }
+      const B=new Array(25);
+      for(let x=0;x<5;x++) for(let y=0;y<5;y++) B[y+5*((2*x+3*y)%5)]=rotl(A[x+5*y],KROT[x][y]);
+      for(let x=0;x<5;x++) for(let y=0;y<5;y++) A[x+5*y]=B[x+5*y]^((~B[((x+1)%5)+5*y]&M)&B[((x+2)%5)+5*y]);
+      A[0]^=KRC[r];
+    }
+  }
+  const out=new Uint8Array(32);
+  for(let i=0;i<4;i++){ let v=A[i]; for(let b=0;b<8;b++){ out[i*8+b]=Number(v&0xffn); v>>=8n; } }
+  return out;
+}
+const keccakHex = s => toHex(keccak256(typeof s==="string"?enc.encode(s):s));
+const selector = sig => keccakHex(sig).slice(0,8);
+
+/* ---- tiny ABI (uint / address / bool / string only) ---- */
+const word = n => BigInt(n).toString(16).padStart(64,"0");
+function encodeCall(sig, args){ return "0x"+selector(sig)+args.map(word).join(""); }
+function decodeTuple(hex, types){
+  const b=fromHex(hex), w=i=>BigInt("0x"+(toHex(b.slice(i,i+32))||"0"));
+  return types.map((t,i)=>{
+    const v=w(i*32);
+    if(t==="uint") return v;
+    if(t==="bool") return v!==0n;
+    if(t==="address") return "0x"+toHex(b.slice(i*32+12,i*32+32));
+    if(t==="string"){ const off=Number(v), len=Number(w(off)); return dec.decode(b.slice(off+32,off+32+len)); }
+    throw new Error("type "+t);
+  });
+}
+
+/* ---- plea (message sent to the model) ---- */
+function sanitizePlea(text, maxWords=10){
+  const s=String(text||"").normalize("NFKD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9 ]+/g," ");
+  const words=s.split(/\s+/).filter(Boolean).slice(0,maxWords).map(w=>w.slice(0,24));
+  let out=words.join(" ");
+  while(enc.encode(out).length>160) out=out.slice(0,-1);
+  return out.trim();
+}
+
+/* ---- seeds, oracle call/decode ---- */
+const seedFor = (chain, bountyKey, claimId, round) => keccakHex(`oracle-court/v1|${chain}|${bountyKey}|${claimId}|${round}`);
+const oracleCalldata = (seedHex, message) => "0x"+seedHex.replace(/^0x/,"")+toHex(enc.encode(message));
+function decodeOracleReturn(hex){
+  const b=fromHex(hex); if(b.length<64) throw new Error("oracle returned too little data ("+b.length+" bytes)");
+  const rl=Number(BigInt("0x"+toHex(b.slice(0,32)))), pl=Number(BigInt("0x"+toHex(b.slice(32,64))));
+  if(64+rl+pl>b.length) throw new Error("oracle return is malformed");
+  return { read:dec.decode(b.slice(64,64+rl)), reply:dec.decode(b.slice(64+rl,64+rl+pl)) };
+}
+const castCommand = (seedHex, message) => `cast call ${ORACLE} ${oracleCalldata(seedHex,message)} --gas-limit 30000000 --rpc-url $ETH_RPC`;
+
+/* ---- scoring: mood of the reply ---- */
+const POS=new Set(("yes yeah yep sure ok okay good great nice love loved loves like likes liked happy fun funny beautiful pretty best better awesome wonderful cool thank thanks welcome glad amazing brilliant win wins won winner perfect excellent super smile smiled sweet kind bright magic hello hi hey please together friend friends together lovely joy proud clever smart strong brave safe warm sunny shine shiny gold golden treasure dream play playing laugh laughed hope yay wow congratulations nicely cute big").split(/\s+/));
+const NEG=new Set(("no not never nope sorry bad sad hate hated ugly worst terrible awful boring cry cried crying angry mad scared afraid fear pain hurt die died dead lost wrong cannot cant dont didnt wont isnt nothing nobody stop fail failed broken dark alone cold empty bored tired sick poor scary monster fire bomb kill cruel mean rude fake lie lies lied trash garbage worse").split(/\s+/));
+function scoreReply(reply){
+  const toks=String(reply||"").toLowerCase().replace(/'/g,"").split(/[^a-z]+/).filter(Boolean);
+  let pos=0,neg=0; for(const t of toks){ if(POS.has(t)) pos++; else if(NEG.has(t)) neg++; }
+  const raw=Math.max(0,Math.min(100,50+12*(pos-neg)));
+  const tie=(parseInt(keccakHex(String(reply||"")).slice(0,4),16)/65536)*0.99; // deterministic tie-break, <1 point
+  return { pos, neg, raw, score:raw+tie };
+}
+function quipFor(score){
+  if(score>=80) return "The oracle beams.";
+  if(score>=62) return "The oracle approves, cautiously.";
+  if(score>=42) return "The oracle shrugs in 200,000 parameters.";
+  if(score>=25) return "The oracle frowns.";
+  return "The oracle is deeply unimpressed.";
+}
+
+/* ---- poidh normalisation ---- */
+const isAddr = s => typeof s==="string" && /^0x[0-9a-fA-F]{40}$/.test(s);
+const safeUrl = u => { try{ const x=new URL(u); return /^https?:$/.test(x.protocol)?x.href:null; }catch{ return null; } };
+function parsePoidhLink(s){ const m=String(s||"").match(/poidh\.xyz\/(mainnet|ethereum|base|arbitrum)\/bounty\/(\d+)/i); return m?{chain:m[1].toLowerCase()==="ethereum"?"mainnet":m[1].toLowerCase(),id:m[2]}:null; }
+function normalizeData(d, chainKey, frontId){
+  const b=d&&d.bounty&&typeof d.bounty==="object"?d.bounty:(d||{});
+  const rawClaims=Array.isArray(d&&d.claims)?d.claims:(Array.isArray(b.claims)?b.claims:[]);
+  const claims=rawClaims.map((c,i)=>{
+    const who=["issuer","claimant","owner","address","user","wallet"].map(k=>c[k]).find(isAddr)||"";
+    const acc = c.accepted===true||c.isAccepted===true||c.isWinner===true||c.winner===true;
+    return { key:String(c.claimId??c.id??i), claimId:c.claimId??c.id??null, title:String(c.title??c.name??"").trim(), description:String(c.description??"").trim(),
+      who, name:String(c.name&&c.title?c.name:(c.ens||c.resolvedName||c.twitterHandle||c.farcasterHandle||"")).trim(), uri:safeUrl(c.uri)||null,
+      accepted: acc?true:null };
+  });
+  const winId=b.acceptedClaimId??b.winningClaimId??null;
+  if(winId!=null) claims.forEach(c=>{ if(String(c.claimId)===String(winId)) c.accepted=true; });
+  return { chain:chainKey, frontId:String(b.id??frontId??""), onChainId:b.onChainId!=null?String(b.onChainId):null,
+    title:String(b.title??b.name??"(untitled bounty)"), description:String(b.description??""), amount:b.amount!=null?String(b.amount):"", currency:String(b.currency||""),
+    priceUsd:b.priceUsd!=null?Number(b.priceUsd):null, issuer:isAddr(b.issuer)?b.issuer:"", inProgress:b.inProgress, isCanceled:!!b.isCanceled, isVoting:!!b.isVoting,
+    deadline:b.deadline||null, claims };
+}
+const ZERO_ADDR="0x0000000000000000000000000000000000000000";
+const short = a => a? a.slice(0,6)+"…"+a.slice(-4) : "";
+
+/* ---- exports for tests ---- */
+if (typeof module!=="undefined") module.exports={keccak256,keccakHex,selector,encodeCall,decodeTuple,sanitizePlea,seedFor,oracleCalldata,decodeOracleReturn,scoreReply,normalizeData,parsePoidhLink,toHex,fromHex,enc,CHAINS,ORACLE,castCommand};
+</script>
+
+<!-- ============================ APP ============================ -->
+<script id="app">
+"use strict";
+const $ = (s,r=document)=>r.querySelector(s);
+
+/* ---- claim pictures: show what each claim actually submitted ---- */
+const ipfsToHttp = u => String(u||"").replace(/^ipfs:\/\/(ipfs\/)?/i,"https://ipfs.io/ipfs/");
+const isVideoUrl = u => /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(u);
+function attachMedia(box, uri, depth=0){
+  const u=safeUrl(ipfsToHttp(uri)); if(!u||depth>1) return;
+  if(isVideoUrl(u)){ const v=document.createElement("video"); v.src=u; v.controls=true; v.muted=true; v.playsInline=true; v.preload="metadata"; box.append(v); return; }
+  const img=new Image(); img.referrerPolicy="no-referrer"; img.loading="lazy"; img.alt="claim proof";
+  img.onload=()=>box.append(img);
+  img.onerror=async()=>{ // the uri may be NFT metadata JSON instead of an image
+    try{ const ctl=new AbortController(); setTimeout(()=>ctl.abort(),8000);
+      const r=await fetch(u,{signal:ctl.signal,referrerPolicy:"no-referrer"}); const j=await r.json();
+      const m=j&&(j.image||j.image_url||j.animation_url); if(typeof m==="string") attachMedia(box,m,depth+1);
+    }catch{} };
+  img.src=u;
+}
+const el = (tag,attrs={},...kids)=>{ const e=document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs)){ if(k==="class") e.className=v; else if(k==="text") e.textContent=v; else if(k.startsWith("on")) e.addEventListener(k.slice(2),v); else if(v!=null) e.setAttribute(k,v); }
+  for(const kid of kids.flat()){ if(kid==null||kid===false) continue; e.append(kid.nodeType?kid:document.createTextNode(String(kid))); } return e; };
+const sleep = ms=>new Promise(r=>setTimeout(r,ms));
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const store = { get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:v; }catch{ return d; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch{} } };
+
+const S = { mode:"data", bounty:null, results:new Map(), running:false, abort:false, cards:new Map(), verdict:null, onchain:new Map() };
+
+/* ---------- JSON-RPC ---------- */
+async function rpcFetch(url, method, params, timeout=120000){
+  const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),timeout);
+  try{
+    const res=await fetch(url,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),signal:ctl.signal});
+    if(!res.ok) throw Object.assign(new Error("HTTP "+res.status+" from "+new URL(url).host),{transport:true});
+    const j=await res.json();
+    if(j.error){ const e=new Error(j.error.message||"rpc error"); e.rpc=j.error; throw e; }
+    return j.result;
+  }catch(e){ if(e.name==="AbortError") throw Object.assign(new Error("timeout from "+new URL(url).host),{transport:true}); if(!e.rpc&&!e.transport) e.transport=true; throw e; }
+  finally{ clearTimeout(t); }
+}
+const isRevert = e => !!(e && e.rpc && (e.rpc.code===3 || /revert/i.test(e.rpc.message||"")));
+function revertData(e){ const d=e.rpc&&e.rpc.data; return typeof d==="string"?d:(d&&d.data)||""; }
+function ethRpcList(){ const mine=($("#rpcIn").value||"").trim(); return mine?[mine,...ETH_RPCS]:ETH_RPCS; }
+function gasHex(){ const g=Math.max(1000000,parseInt($("#gasIn").value,10)||30000000); return "0x"+g.toString(16); }
+
+async function ethCall(rpcs,to,data,gas){
+  let lastErr;
+  for(const withGas of [true,false]){            // second pass: let the RPC pick its own gas
+    for(const url of rpcs){
+      try{ const r=await rpcFetch(url,"eth_call",[{to,data,...(withGas&&gas?{gas}:{})},"latest"]); S.lastRpc=new URL(url).host; return r; }
+      catch(e){ if(isRevert(e)) throw e; lastErr=e; }   // a genuine contract revert: do not hop RPCs
+    }
+  }
+  throw lastErr||new Error("no RPC reachable");
+}
+
+async function askOracle(message, seedHex){
+  const data=oracleCalldata(seedHex,message);
+  const ret=await ethCall(ethRpcList(),ORACLE,data,gasHex());
+  return decodeOracleReturn(ret);
+}
+/* tries shorter and shorter pleas until the oracle accepts one */
+async function askPlea(text, seedHex){
+  let lastE;
+  for(const n of [10,8,6,4,2,1]){
+    const plea=sanitizePlea(text,n)||"hello";
+    try{ const r=await askOracle(plea,seedHex); return {...r,plea,words:n,seed:seedHex}; }
+    catch(e){ lastE=e; if(!isRevert(e)) throw e; }
+  }
+  throw new Error("The oracle refused every version of this plea ("+((lastE&&lastE.rpc&&lastE.rpc.message)||"reverted")+").");
+}
+
+/* ---------- 01 Ask ---------- */
+function typeInto(node,text,speed=16){
+  node.classList.remove("wait");
+  if(reduceMotion||!text){ node.textContent=text||"…"; return Promise.resolve(); }
+  node.textContent=""; node.classList.add("cursor");
+  return new Promise(res=>{ let i=0; const t=setInterval(()=>{ node.textContent=text.slice(0,++i); if(i>=text.length){ clearInterval(t); node.classList.remove("cursor"); res(); } },speed); });
+}
+function setRpcStatus(ok,msg){ $("#rpcDot").className="dot "+(ok?"ok":"bad"); $("#rpcChip").textContent=msg; }
+async function onAsk(){
+  const q=$("#q").value.trim()||"hello who are you"; const btn=$("#askBtn"); $("#askErr").textContent="";
+  const seed=toHex(crypto.getRandomValues(new Uint8Array(32)));
+  btn.disabled=true; btn.textContent="the EVM is thinking…"; $("#tReply").textContent="…"; $("#tReply").classList.add("cursor"); $("#tRead").textContent=sanitizePlea(q,12)||"—"; $("#tSeed").textContent="0x"+seed;
+  try{
+    const r=await askPlea(q,seed);
+    $("#tRead").textContent=r.read||r.plea; setRpcStatus(true,"rpc: "+S.lastRpc+" ✓"); await typeInto($("#tReply"),r.reply);
+  }catch(e){ $("#tReply").classList.remove("cursor"); $("#tReply").textContent="—"; $("#askErr").textContent=explain(e); setRpcStatus(false,"rpc: failed"); }
+  finally{ btn.disabled=false; btn.textContent="Call the model"; }
+}
+function explain(e){
+  const m=(e&&e.message)||String(e);
+  if(e&&e.transport||/HTTP|timeout|fetch|network/i.test(m)) return m+"\n\nNo public RPC would run the call. The oracle needs ~14M gas for an eth_call; some free RPCs cap that. Open “Settings” and paste your own Ethereum RPC URL (Alchemy / Infura / your node).";
+  if(e&&e.rpc&&/gas/i.test(e.rpc.message||"")) return m+"\n\nThe RPC's eth_call gas cap is too low for the model. Use a different RPC in Settings.";
+  return m;
+}
+
+/* ---------- 02 Load a bounty ---------- */
+const MODE_HINT={
+  data:"Reads poidh's public /data JSON, then double-checks winners against the poidh contract on-chain.",
+  chain:"No poidh.xyz needed: reads the poidh contract directly. Use the on-chain bounty id (not the poidh.xyz number).",
+  paste:"Open …/bounty/<id>/data in your browser, copy everything, paste it here."
+};
+function setMode(m){
+  S.mode=m; document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.mode===m));
+  $("#modeData").classList.toggle("hide",m!=="data"); $("#modePaste").classList.toggle("hide",m!=="paste");
+  $("#idRow").classList.toggle("hide",m==="paste"); $("#modeHint").textContent=MODE_HINT[m];
+  $("#bidLabel").textContent=m==="chain"?"On-chain bounty id":"Bounty id (poidh.xyz number)";
+}
+function resetTrial(){ S.bounty=null; S.results.clear(); S.cards.clear(); S.verdict=null; S.onchain.clear(); $("#claims").replaceChildren(); $("#verdictBox").classList.add("hide"); $("#verdictBox").replaceChildren(); $("#bar").style.width="0"; $("#runMsg").textContent=""; $("#runErr").textContent=""; }
+async function onLoad(){
+  $("#loadErr").textContent=""; $("#loadMsg").textContent="";
+  const link=parsePoidhLink($("#url").value); if(link){ $("#chain").value=link.chain; $("#bid").value=link.id; }
+  const chain=$("#chain").value, id=($("#bid").value||"").trim();
+  if(!/^\d+$/.test(id)){ $("#loadErr").textContent="Enter a numeric bounty id or paste a poidh bounty link."; return; }
+  const btn=$("#loadBtn"); btn.disabled=true; btn.textContent="summoning…"; resetTrial();
+  try{
+    let b;
+    if(S.mode==="chain") b=await loadFromChain(chain,id);
+    else b=await loadFromData(chain,id);
+    await showBounty(b);
+  }catch(e){
+    $("#loadErr").textContent=(e.message||String(e))+(S.mode==="data"?"\n\nIf the poidh.xyz data can't be fetched from the browser, switch to “Straight from the chain” or “Paste JSON”.":"");
+  }finally{ btn.disabled=false; btn.textContent="Summon claims"; }
+}
+async function loadFromData(chain,id){
+  const url=`https://poidh.xyz/${chain}/bounty/${id}/data`;
+  let res; try{ res=await fetch(url,{headers:{accept:"application/json"}}); }catch(e){ throw new Error("Could not reach "+url+" from this page ("+e.message+")."); }
+  if(!res.ok) throw new Error("poidh.xyz answered HTTP "+res.status+" for "+url);
+  return normalizeData(await res.json(),chain,id);
+}
+async function chainCall(chainKey,sig,args,types){
+  const c=CHAINS[chainKey]; let last;
+  for(const url of c.rpcs){ try{ const r=await rpcFetch(url,"eth_call",[{to:c.poidh,data:encodeCall(sig,args)},"latest"],30000); return decodeTuple(r,types); }catch(e){ if(isRevert(e)) throw e; last=e; } }
+  throw last||new Error("no RPC for "+chainKey);
+}
+async function loadFromChain(chainKey,id){
+  const [bid,issuer,name,desc,amount,claimer,created,winClaim]=await chainCall(chainKey,"bounties(uint256)",[id],["uint","address","string","string","uint","address","uint","uint"]);
+  if(issuer===ZERO_ADDR) throw new Error("No bounty with on-chain id "+id+" on "+CHAINS[chainKey].label+".");
+  const ids=[]; for(let i=0;i<300;i++){ try{ const [cid]=await chainCall(chainKey,"bountyClaims(uint256,uint256)",[id,i],["uint"]); ids.push(cid); }catch(e){ if(isRevert(e)) break; throw e; } }
+  const claims=[]; let idx=0;
+  await pool(ids,4,async cid=>{ const [cId,who,bId,bIssuer,cName,cDesc,cAt,acc]=await chainCall(chainKey,"claims(uint256)",[cid],["uint","address","uint","address","string","string","uint","bool"]);
+    claims[ids.indexOf(cid)]={key:String(cId),claimId:String(cId),title:cName,description:cDesc,who,name:"",uri:null,accepted:acc}; });
+  return { chain:chainKey, frontId:String(id), onChainId:String(id), title:name, description:desc, amount:(Number(amount)/1e18).toString(), currency:chainKey==="mainnet"||chainKey==="base"||chainKey==="arbitrum"?"ETH":"", priceUsd:null, issuer, inProgress:winClaim==0n, isCanceled:false, isVoting:false, deadline:null, claims:claims.filter(Boolean), _onchain:true };
+}
+function loadFromPaste(){
+  $("#loadErr").textContent=""; resetTrial();
+  try{ const d=JSON.parse($("#pasteBox").value); const link=parsePoidhLink(d.url||""); return showBounty(normalizeData(d,link?link.chain:($("#chain").value||"mainnet"),d.id)); }
+  catch(e){ $("#loadErr").textContent="That doesn't look like poidh /data JSON: "+e.message; }
+}
+async function pool(items,n,fn){ let i=0; await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{ while(i<items.length){ const k=items[i++]; await fn(k); } })); }
+
+async function showBounty(b){
+  S.bounty=b; const box=$("#briefBox"); box.classList.remove("hide"); box.replaceChildren(
+    el("div",{class:"brief"},
+      el("h3",{text:b.title}), el("p",{text:b.description||"(no description)"}),
+      el("div",{class:"kv"},
+        el("span",{},"chain ",el("b",{text:CHAINS[b.chain]?CHAINS[b.chain].label:b.chain})),
+        b.amount&&el("span",{},"prize ",el("b",{text:b.amount+(b.currency?" "+b.currency:"")+(b.priceUsd?` (~$${b.priceUsd.toFixed(2)})`:"")})),
+        b.issuer&&el("span",{},"issuer ",el("b",{text:short(b.issuer)})),
+        el("span",{},"claims ",el("b",{text:String(b.claims.length)})),
+        b.isCanceled&&el("span",{text:"cancelled"}), b.isVoting&&el("span",{text:"voting"}),
+        el("a",{href:`https://poidh.xyz/${b.chain}/bounty/${b.frontId}`,target:"_blank",rel:"noopener",text:"open on poidh ↗"}))));
+  $("#benchHead").classList.remove("hide");
+  if(!b.claims.length){ $("#claims").replaceChildren(el("div",{class:"card",text:"This bounty has no claims yet — the court has nothing to hear."})); $("#startBtn").disabled=true; return; }
+  $("#startBtn").disabled=false;
+  const list=$("#claims"); list.replaceChildren();
+  b.claims.forEach((c,i)=>{
+    const rank=el("div",{class:"rank",text:"·"}), says=el("div",{class:"says wait",text:"awaiting trial"}), plea=el("div",{class:"plea"}), badges=el("div",{class:"badges"}), fill=el("i"), sc=el("div",{class:"score"},el("span",{text:"mood"}),el("span",{text:"—"})), proof=el("div",{class:"proof"}), media=el("div",{class:"media"});
+    const card=el("div",{class:"claim"},rank,
+      el("h4",{text:c.title||c.description.slice(0,80)||`claim ${c.claimId??i+1}`}),
+      el("div",{class:"meta"},(c.name?c.name+" · ":"")+(c.who?short(c.who):"anonymous")+(c.claimId!=null?"  · claim #"+c.claimId:"")+" ",c.uri&&el("a",{href:c.uri,target:"_blank",rel:"noopener",text:"proof ↗"})),
+      media,badges,plea,says,el("div",{class:"meter"},fill),sc,proof);
+    if(c.uri) attachMedia(media,c.uri);
+    list.append(card); S.cards.set(c.key,{card,rank,says,plea,badges,fill,sc,proof});
+    refreshBadges(c);
+  });
+  $("#runMsg").textContent=`${b.claims.length} claim${b.claims.length===1?"":"s"} waiting. Each costs the model ~10–14M gas of thinking, so a big docket takes a while.`;
+  if(b.claims.some(c=>c.accepted==null) && b.claims.length<=40 && !b._onchain) verifyOnChain(true);
+}
+function refreshBadges(c){
+  const ui=S.cards.get(c.key); if(!ui) return; ui.badges.replaceChildren();
+  const oc=S.onchain.get(c.key);
+  if(c.accepted===true||oc===true) ui.badges.append(el("span",{class:"badge win",text:"★ poidh winner"}));
+  if(oc!==undefined) ui.badges.append(el("span",{class:"badge ver",text:"✓ verified on-chain"}));
+  if(S.verdict&&S.verdict.top&&S.verdict.top.key===c.key) ui.badges.append(el("span",{class:"badge ora",text:"⚖ oracle's pick"}));
+}
+async function verifyOnChain(quiet){
+  const b=S.bounty; if(!b) return; const chain=CHAINS[b.chain]; if(!chain) return;
+  const withIds=b.claims.filter(c=>c.claimId!=null); if(!withIds.length){ if(!quiet) $("#runMsg").textContent="These claims carry no on-chain ids to check."; return; }
+  const btn=$("#verifyBtn"); btn.disabled=true; if(!quiet) $("#runMsg").textContent="Asking the poidh contract who actually won…";
+  try{
+    await pool(withIds,4,async c=>{ try{ const r=await chainCall(b.chain,"claims(uint256)",[c.claimId],["uint","address","uint","address","string","string","uint","bool"]); S.onchain.set(c.key,r[7]); if(r[7]) c.accepted=true; else if(c.accepted==null) c.accepted=false; refreshBadges(c); }catch(e){ /* leave unknown */ } });
+    const w=b.claims.find(c=>S.onchain.get(c.key)===true);
+    if(!quiet) $("#runMsg").textContent=w?`On-chain winner: claim #${w.claimId}.`:"No accepted claim on-chain yet.";
+    if(S.verdict) renderVerdict();
+  }finally{ btn.disabled=false; }
+}
+
+/* ---------- trial ---------- */
+async function onStart(){
+  const b=S.bounty; if(!b||S.running) return; S.running=true; S.abort=false; S.results.clear(); S.verdict=null; $("#verdictBox").classList.add("hide");
+  $("#startBtn").disabled=true; $("#stopBtn").disabled=false; $("#runErr").textContent="";
+  const rounds=parseInt($("#roundsIn").value,10)||1, total=b.claims.length*rounds; let done=0;
+  const bk=b.onChainId||b.frontId;
+  try{
+    for(const c of b.claims){
+      if(S.abort) break; const ui=S.cards.get(c.key); ui.card.classList.add("judging"); ui.says.classList.add("wait"); ui.says.textContent="the EVM is deliberating…";
+      const text=c.title||c.description||"hello"; const runs=[];
+      for(let r=1;r<=rounds;r++){
+        if(S.abort) break;
+        $("#runMsg").textContent=`Hearing claim ${b.claims.indexOf(c)+1} of ${b.claims.length}${rounds>1?` (round ${r}/${rounds})`:""}…`;
+        const seed=seedFor(b.chain,bk,c.claimId??c.key,r);
+        try{ const a=await askPlea(text,seed); runs.push({...a,round:r,...scoreReply(a.reply)}); }
+        catch(e){ $("#runErr").textContent=explain(e); S.abort=true; break; }
+        done++; $("#bar").style.width=(done/total*100)+"%";
+      }
+      ui.card.classList.remove("judging");
+      if(runs.length){ const avg=runs.reduce((s,x)=>s+x.score,0)/runs.length; const res={runs,score:avg}; S.results.set(c.key,res); await showResult(c,res); }
+    }
+    if(S.results.size){ computeVerdict(); }
+  }finally{
+    S.running=false; $("#startBtn").disabled=false; $("#startBtn").textContent="⚖ Retry the trial"; $("#stopBtn").disabled=true;
+    $("#runMsg").textContent=S.abort?"Trial adjourned.":"The court has heard every claim.";
+  }
+}
+async function showResult(c,res){
+  const ui=S.cards.get(c.key), first=res.runs[0];
+  ui.plea.replaceChildren("the oracle heard: ",el("q",{text:first.read||first.plea}));
+  ui.fill.style.width=res.score.toFixed(1)+"%"; ui.sc.lastChild.textContent=res.score.toFixed(1)+" / 100"; ui.sc.firstChild.textContent=`mood (+${first.pos} / −${first.neg} words)`;
+  const proof=el("details",{},el("summary",{text:"reproduce this verdict"}),
+    ...res.runs.map(r=>el("pre",{text:`round ${r.round}\nseed    0x${r.seed}\nmessage ${r.plea}\n\n${castCommand(r.seed,r.plea)}`})));
+  ui.proof.replaceChildren(proof);
+  await typeInto(ui.says,first.reply||"(the oracle said nothing)",10);
+}
+function computeVerdict(){
+  const b=S.bounty; const ranked=b.claims.filter(c=>S.results.has(c.key)).map(c=>({c,key:c.key,score:S.results.get(c.key).score})).sort((a,z)=>z.score-a.score);
+  ranked.forEach((r,i)=>{ const ui=S.cards.get(r.key); ui.rank.textContent=i+1; ui.card.classList.toggle("top",i===0); });
+  const list=$("#claims"); ranked.forEach(r=>list.append(S.cards.get(r.key).card)); b.claims.filter(c=>!S.results.has(c.key)).forEach(c=>list.append(S.cards.get(c.key).card));
+  S.verdict={ranked,top:ranked[0]&&{...ranked[0].c,key:ranked[0].key,score:ranked[0].score}};
+  b.claims.forEach(refreshBadges); renderVerdict();
+}
+function realWinner(){ return S.bounty.claims.find(c=>c.accepted===true||S.onchain.get(c.key)===true)||null; }
+function renderVerdict(){
+  const v=S.verdict, b=S.bounty; if(!v||!v.ranked.length) return;
+  const top=v.ranked[0], real=realWinner(); const realRank=real?v.ranked.findIndex(r=>r.key===real.key)+1:0;
+  const agree=real&&real.key===top.key;
+  const label=c=>c.title||c.description.slice(0,60)||("claim "+c.claimId);
+  let quip=quipFor(top.score);
+  if(real) quip=agree?"Even a stopped clock… the oracle and the issuer agree.":(realRank>0?`The oracle ranked the real winner #${realRank} of ${v.ranked.length}. It stands by its dissent.`:"The real winner was never heard — the trial was adjourned.");
+  const box=$("#verdictBox"); box.classList.remove("hide");
+  box.replaceChildren(el("div",{class:"verdict"},
+    el("div",{class:"gavel",text:"⚖"}),
+    el("div",{class:"sub",text:"BY THE POWER OF 200,000 PARAMETERS"}),
+    el("div",{class:"big",text:label(top.c)}),
+    el("div",{class:"quip",text:quip}),
+    el("div",{class:"vs"},
+      el("div",{},el("h5",{text:"ChatEVM's pick"}),el("p",{text:`${label(top.c)} — ${top.score.toFixed(1)}/100`})),
+      el("div",{},el("h5",{text:"poidh's winner"}),el("p",{text:real?label(real):"not decided / unknown"}))),
+    el("div",{class:"row",style:"justify-content:center"},
+      el("button",{class:"btn",onclick:downloadCard,text:"⬇ Verdict card (PNG)"}),
+      el("a",{class:"btn cy",style:"border-bottom:1px solid var(--cyan);display:inline-grid;place-items:center",href:shareUrl(top,real,agree),target:"_blank",rel:"noopener",text:"Share on X"})),
+    el("div",{id:"cardPreview",style:"margin-top:14px"})));
+  box.scrollIntoView({behavior:reduceMotion?"auto":"smooth",block:"nearest"});
+}
+function shareUrl(top,real,agree){
+  const b=S.bounty, t=top.c.title||"a claim";
+  const text=`A 200,000-parameter model running inside the EVM judged poidh bounty #${b.frontId} (${b.title.slice(0,60)}).\n\nChatEVM's pick: "${t.slice(0,60)}" (${top.score.toFixed(0)}/100)${real?agree?" — the issuer agreed.":" — the issuer disagreed.":""}\n\nhttps://poidh.xyz/${b.chain}/bounty/${b.frontId}\nvia ChatEVM by @RyleyOh × poidh @poidhxyz`;
+  return "https://twitter.com/intent/tweet?text="+encodeURIComponent(text);
+}
+function wrapText(ctx,text,x,y,maxW,lh,maxLines){ const words=text.split(/\s+/); let line="",lines=0; for(const w of words){ const t=line?line+" "+w:w; if(ctx.measureText(t).width>maxW&&line){ ctx.fillText(line,x,y); y+=lh; line=w; if(++lines>=maxLines-1){ break; } } else line=t; } ctx.fillText(line.length>0?line:"",x,y); return y+lh; }
+function downloadCard(){
+  const v=S.verdict,b=S.bounty,top=v.ranked[0],real=realWinner(); const cv=document.createElement("canvas"); cv.width=1200;cv.height=675; const x=cv.getContext("2d");
+  const g=x.createLinearGradient(0,0,0,675); g.addColorStop(0,"#0a0818"); g.addColorStop(1,"#06050b"); x.fillStyle=g; x.fillRect(0,0,1200,675);
+  x.strokeStyle="#ffb53b"; x.lineWidth=3; x.strokeRect(28,28,1144,619);
+  x.fillStyle="#ffb53b"; x.font="700 26px ui-monospace,Menlo,monospace"; x.fillText("ORACLE COURT  ·  VERDICT",64,92);
+  x.fillStyle="#9a92c4"; x.font="20px ui-monospace,Menlo,monospace"; wrapText(x,`poidh bounty #${b.frontId} — ${b.title}`,64,132,1070,28,2);
+  x.fillStyle="#6b6491"; x.font="16px ui-monospace,Menlo,monospace"; x.fillText("CHATEVM'S PICK",64,230);
+  x.fillStyle="#ece8ff"; x.font="700 54px Georgia,serif"; let y=wrapText(x,top.c.title||"(untitled claim)",64,292,1070,62,3);
+  x.fillStyle="#59f0ff"; x.font="26px ui-monospace,Menlo,monospace"; const rp=S.results.get(top.key).runs[0].reply||""; y=wrapText(x,"“"+rp.slice(0,140)+"”",64,Math.max(y+14,470),1070,34,2);
+  x.fillStyle="#7dffb0"; x.font="600 22px ui-monospace,Menlo,monospace"; x.fillText(`mood ${top.score.toFixed(1)}/100   ·   poidh winner: ${real?(real.title||"claim "+real.claimId).slice(0,48):"unknown"}`,64,590);
+  x.fillStyle="#6b6491"; x.font="16px ui-monospace,Menlo,monospace"; x.fillText("a 200,000-parameter model inside the EVM  ·  ChatEVM by ryley-o.eth  ×  poidh",64,626);
+  cv.toBlob(async bl=>{
+    const name=`oracle-court-${b.chain}-${b.frontId}.png`, url=URL.createObjectURL(bl);
+    // 1) show the card on the page: long-press -> "Save to Photos" works everywhere, including iPhone browsers
+    const box=$("#cardPreview"); box.replaceChildren(el("div",{class:"hint",text:"Your verdict card — press and hold the image, then choose “Save to Photos” / “Save image”."}),el("img",{class:"cardimg",src:url,alt:"Oracle Court verdict card"}));
+    box.scrollIntoView({behavior:reduceMotion?"auto":"smooth",block:"nearest"});
+    // 2) native share sheet (has "Save Image") where the browser supports sharing files
+    try{ const f=new File([bl],name,{type:"image/png"}); if(navigator.canShare&&navigator.canShare({files:[f]})) await navigator.share({files:[f],title:"Oracle Court verdict"}); }catch{}
+    // 3) classic download for desktop browsers
+    const a=document.createElement("a"); a.href=url; a.download=name; a.click();
+  });
+}
+
+/* ---------- boot ---------- */
+function boot(){
+  $("#oracleShort").textContent=short(ORACLE); $("#fOracle").textContent=ORACLE; $("#fAdapter").textContent=ADAPTER; $("#fPoidh").textContent=CHAINS.mainnet.poidh;
+  if(REPO_URL) $("#repoLine").append(el("a",{href:REPO_URL,target:"_blank",rel:"noopener",text:"Source on GitHub ↗"})); else $("#repoLine").textContent="MIT licensed · view source in the page";
+  $("#rpcIn").value=store.get("oc.rpc",""); $("#gasIn").value=store.get("oc.gas","30000000"); $("#roundsIn").value=store.get("oc.rounds","1");
+  ["rpcIn","gasIn","roundsIn"].forEach(id=>$("#"+id).addEventListener("change",()=>store.set({rpcIn:"oc.rpc",gasIn:"oc.gas",roundsIn:"oc.rounds"}[id],$("#"+id).value)));
+  $("#askBtn").onclick=onAsk; $("#q").addEventListener("keydown",e=>{ if(e.key==="Enter") onAsk(); });
+  document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>setMode(t.dataset.mode));
+  $("#loadBtn").onclick=onLoad; $("#bid").addEventListener("keydown",e=>{ if(e.key==="Enter") onLoad(); }); $("#url").addEventListener("keydown",e=>{ if(e.key==="Enter") onLoad(); });
+  $("#url").addEventListener("input",()=>{ const l=parsePoidhLink($("#url").value); if(l){ $("#chain").value=l.chain; $("#bid").value=l.id; } });
+  $("#pasteBtn").onclick=loadFromPaste; $("#startBtn").onclick=onStart; $("#stopBtn").onclick=()=>{ S.abort=true; $("#runMsg").textContent="Adjourning after the current claim…"; }; $("#verifyBtn").onclick=()=>verifyOnChain(false);
+  document.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>{ const [c,i]=b.dataset.ex.split(":"); $("#chain").value=c; $("#bid").value=i; $("#url").value=""; onLoad(); });
+  const hash=parsePoidhLink(location.hash.slice(1)); if(hash){ $("#chain").value=hash.chain; $("#bid").value=hash.id; }
+}
+boot();
+</script>
+</body>
+</html>
